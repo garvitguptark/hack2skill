@@ -2,7 +2,7 @@
 
 **Build2036 · Frontier 06: The Rise of New India** (civic governance, built first for Indore & Madhya Pradesh)
 
-**Live demo:** https://garvitguptark.github.io/hack2skill/
+**Live demo:** https://hack2skill-lake.vercel.app (with Gemini) · offline copy: https://garvitguptark.github.io/hack2skill/
 
 Crores of eligible Indian families never claim the central welfare schemes meant for them. The schemes exist, but the path is opaque: 18+ schemes, each with its own rules, documents and office. Existing portals make the citizen fill a long form and then hand them a list.
 
