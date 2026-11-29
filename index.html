@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Saarthi: benefits agent</title>
+<meta name="description" content="Saarthi is an AI agent that finds the government schemes a citizen qualifies for, asks only what matters, and plans the fewest visits to claim them.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #f7f4ee; --card: #ffffff; --ink: #1c2230; --muted: #5d6576; --line: #e3ddd2;
+    --green: #0d6b4e; --green-soft: #e3f1eb; --saffron: #c8651b; --saffron-soft: #fbeee2; --red: #b3261e;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.5 Mukta, system-ui, sans-serif; }
+  button, input { font: inherit; }
+  header { display: flex; align-items: center; gap: 16px; padding: 14px 24px; border-bottom: 1px solid var(--line); background: var(--card); }
+  .brand { font-weight: 700; font-size: 22px; letter-spacing: -.01em; }
+  .brand span { color: var(--green); }
+  .tag { color: var(--muted); font-size: 15px; }
+  header .spacer { flex: 1; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .seg button { border: 0; background: none; padding: 4px 12px; cursor: pointer; color: var(--muted); }
+  .seg button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+  .ghost { border: 1px solid var(--line); background: var(--card); border-radius: 8px; padding: 4px 12px; cursor: pointer; color: var(--ink); }
+  .ghost:hover { border-color: var(--ink); }
+
+  main { display: grid; grid-template-columns: minmax(340px, 440px) 1fr; gap: 20px; padding: 20px 24px; max-width: 1400px; margin: 0 auto; height: calc(100vh - 63px); }
+  section.panel { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); display: flex; flex-direction: column; min-height: 0; }
+  .panel h2 { font-size: 13px; font-weight: 600; color: var(--muted); margin: 0; padding: 12px 16px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; }
+
+  /* chat */
+  #log { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+  .msg { max-width: 88%; padding: 9px 13px; border-radius: 12px; white-space: pre-wrap; }
+  .msg.bot { background: var(--paper); align-self: flex-start; border-bottom-left-radius: 3px; }
+  .msg.user { background: var(--ink); color: #fff; align-self: flex-end; border-bottom-right-radius: 3px; }
+  .msg.bot .ask { display: block; font-weight: 600; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 16px 10px; }
+  .chip { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 3px 12px; cursor: pointer; font-size: 14px; color: var(--ink); text-align: left; }
+  .chip:hover { border-color: var(--green); color: var(--green); }
+  form#composer { display: flex; gap: 8px; padding: 12px; border-top: 1px solid var(--line); }
+  #input { flex: 1; border: 1px solid var(--line); border-radius: 8px; padding: 9px 12px; min-width: 0; }
+  #input:focus { outline: 2px solid var(--green); outline-offset: -1px; }
+  .icon-btn { border: 1px solid var(--line); background: var(--card); border-radius: 8px; width: 42px; cursor: pointer; display: grid; place-items: center; color: var(--ink); }
+  .icon-btn.live { background: var(--red); border-color: var(--red); color: #fff; }
+  .send { background: var(--green); color: #fff; border: 0; border-radius: 8px; padding: 0 16px; cursor: pointer; font-weight: 600; }
+
+  /* workspace */
+  #work { overflow-y: auto; }
+  .summary { display: grid; grid-template-columns: repeat(3, 1fr); border-bottom: 1px solid var(--line); }
+  .stat { padding: 14px 16px; border-right: 1px solid var(--line); }
+  .stat:last-child { border-right: 0; }
+  .stat b { display: block; font-size: 26px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .stat small { color: var(--muted); font-size: 13px; }
+  .stat.money b { color: var(--green); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; }
+  .block { padding: 14px 16px; border-bottom: 1px solid var(--line); min-width: 0; }
+  .grid2 .block:first-child { border-right: 1px solid var(--line); }
+  .block h3 { font-size: 13px; font-weight: 600; color: var(--muted); margin: 0 0 8px; }
+  .empty { color: var(--muted); font-size: 14px; }
+  #trace { list-style: none; margin: 0; padding: 0; font-size: 13.5px; max-height: 210px; overflow-y: auto; }
+  #trace li { display: grid; grid-template-columns: 148px 1fr; gap: 8px; padding: 3px 0; border-bottom: 1px dashed var(--line); }
+  #trace code { font-family: ui-monospace, Menlo, monospace; font-size: 12px; color: var(--green); }
+  #trace li.ask code { color: var(--saffron); }
+  .facts { display: flex; flex-wrap: wrap; gap: 6px; }
+  .fact { font-size: 13.5px; border-radius: 6px; padding: 2px 8px; background: var(--green-soft); }
+  .fact.inf { background: var(--saffron-soft); }
+  .fact i { font-style: normal; color: var(--muted); }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
+  .card { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; }
+  .card.maybe { border-style: dashed; opacity: .75; }
+  .card .t { font-weight: 600; line-height: 1.25; }
+  .card .hi { color: var(--muted); font-size: 13px; }
+  .card .b { font-size: 14px; }
+  .card .row { display: flex; justify-content: space-between; align-items: center; margin-top: auto; padding-top: 6px; font-size: 13px; color: var(--muted); }
+  .card .row button { border: 1px solid var(--green); color: var(--green); background: none; border-radius: 6px; padding: 1px 10px; cursor: pointer; font-size: 13px; }
+  .badge { font-size: 12px; font-weight: 600; border-radius: 4px; padding: 0 6px; background: var(--green-soft); color: var(--green); align-self: flex-start; }
+  .card.maybe .badge { background: var(--saffron-soft); color: var(--saffron); }
+  ol#steps { margin: 0; padding-left: 20px; }
+  ol#steps li { margin-bottom: 8px; }
+  ol#steps .note { color: var(--saffron); font-size: 14px; display: block; }
+  ul#docs { margin: 0; padding: 0; list-style: none; columns: 2; font-size: 14.5px; }
+  ul#docs li { break-inside: avoid; margin-bottom: 4px; }
+  ul#docs small { color: var(--muted); display: block; font-size: 12.5px; line-height: 1.25; }
+  .disclaimer { color: var(--muted); font-size: 12.5px; padding: 10px 16px; }
+
+  dialog { border: 1px solid var(--line); border-radius: var(--radius); padding: 0; max-width: 680px; width: calc(100% - 32px); color: var(--ink); }
+  dialog::backdrop { background: rgba(20, 24, 34, .45); }
+  dialog .in { padding: 18px 20px; }
+  dialog pre { background: var(--paper); padding: 12px; border-radius: 8px; white-space: pre-wrap; font-size: 13px; max-height: 52vh; overflow: auto; }
+  dialog .acts { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; flex-wrap: wrap; }
+  dialog .acts a, dialog .acts button { text-decoration: none; }
+  .primary { background: var(--green); color: #fff; border: 0; border-radius: 8px; padding: 6px 14px; cursor: pointer; }
+  #key { width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+  .muted { color: var(--muted); font-size: 14px; }
+
+  @media (max-width: 900px) {
+    main { grid-template-columns: 1fr; height: auto; padding: 12px 16px; }
+    #chat { height: 72vh; }
+    .grid2 { grid-template-columns: 1fr; }
+    .grid2 .block:first-child { border-right: 0; }
+    .tag { display: none; }
+    header { padding: 12px 16px; }
+    ul#docs { columns: 1; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">Saar<span>thi</span></div>
+  <div class="tag" data-i18n="tag">Your agent for government benefits</div>
+  <div class="spacer"></div>
+  <div class="seg" role="group" aria-label="Language">
+    <button id="lang-en" aria-pressed="true">EN</button><button id="lang-hi" aria-pressed="false">हिं</button>
+  </div>
+  <button class="ghost" id="speak" aria-pressed="false" title="Read replies aloud" data-i18n="speak">Voice off</button>
+  <button class="ghost" id="settings-btn" title="AI model settings">AI: offline</button>
+  <button class="ghost" id="reset" data-i18n="reset">Start over</button>
+</header>
+
+<main>
+  <section class="panel" id="chat">
+    <h2><span data-i18n="chat">Conversation</span></h2>
+    <div id="log" aria-live="polite"></div>
+    <div class="chips" id="examples"></div>
+    <form id="composer">
+      <button type="button" class="icon-btn" id="mic" title="Speak" aria-label="Speak">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+      </button>
+      <input id="input" autocomplete="off" placeholder="Tell me about yourself and your family…" data-i18n-ph="ph">
+      <button class="send" data-i18n="send">Send</button>
+    </form>
+  </section>
+
+  <section class="panel" id="work">
+    <h2><span data-i18n="work">Agent workspace</span><span id="status" class="muted"></span></h2>
+    <div class="summary">
+      <div class="stat money"><b id="s-total">₹0</b><small data-i18n="s1">estimated value / year</small></div>
+      <div class="stat"><b id="s-count">0</b><small data-i18n="s2">schemes you qualify for</small></div>
+      <div class="stat"><b id="s-visits">0</b><small data-i18n="s3">office visits needed</small></div>
+    </div>
+    <div class="grid2">
+      <div class="block"><h3 data-i18n="trace">Agent trace</h3><ul id="trace"><li class="empty" style="display:block">Waiting for your first message.</li></ul></div>
+      <div class="block"><h3 data-i18n="profile">What the agent knows</h3><div class="facts" id="facts"><span class="empty">Nothing yet.</span></div></div>
+    </div>
+    <div class="block"><h3 data-i18n="benefits">Benefits</h3><div class="cards" id="cards"><span class="empty">Schemes appear here as the agent confirms them.</span></div></div>
+    <div class="grid2">
+      <div class="block"><h3 data-i18n="plan">Action plan: fewest visits</h3><ol id="steps"><span class="empty">Built once the interview is done.</span></ol></div>
+      <div class="block"><h3 data-i18n="docs">Documents to carry</h3><ul id="docs"><li class="empty">Deduplicated across all schemes.</li></ul></div>
+    </div>
+    <p class="disclaimer">Eligibility rules are simplified from official central-scheme guidelines. Saarthi prepares; final eligibility is decided by the issuing department. No data leaves your device in offline mode.</p>
+  </section>
+</main>
+
+<dialog id="draft"><div class="in">
+  <h3 id="draft-title" style="margin-top:0"></h3>
+  <pre id="draft-body"></pre>
+  <div class="acts">
+    <a class="ghost" id="draft-wa" target="_blank" rel="noopener">Share on WhatsApp</a>
+    <button class="ghost" id="draft-dl">Download</button>
+    <button class="primary" onclick="this.closest('dialog').close()">Close</button>
+  </div>
+</div></dialog>
+
+<dialog id="settings"><form method="dialog" class="in">
+  <h3 style="margin-top:0">Language model</h3>
+  <p class="muted">Saarthi runs fully offline with its built-in English/Hindi parser. Add a Gemini API key to let an LLM read free-form messages in any Indian language. The key stays in this browser.</p>
+  <input id="key" placeholder="Gemini API key (optional)" autocomplete="off">
+  <div class="acts"><button class="ghost" value="clear" id="key-clear">Use offline</button><button class="primary" value="save" id="key-save">Save</button></div>
+</form></dialog>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
