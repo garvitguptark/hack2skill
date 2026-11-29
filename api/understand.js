@@ -21,9 +21,14 @@ export default async function handler(req, res) {
 
   const text = typeof req.body?.text === 'string' ? req.body.text.slice(0, 2000) : '';
   if (!text.trim()) return res.status(400).json({ error: 'text required' });
-  try {
-    res.status(200).json(await geminiExtract(text, process.env.GEMINI_API_KEY, process.env.GEMINI_MODEL || 'gemini-flash-latest'));
-  } catch (e) {
+  // Try each model in turn: a busy (503), rate-limited (429) or retired (404) model falls through to the next.
+  const models = (process.env.GEMINI_MODEL || 'gemini-flash-latest,gemini-flash-lite-latest').split(',');
+  let e;
+  for (const m of models) {
+    try { return res.status(200).json(await geminiExtract(text, process.env.GEMINI_API_KEY, m.trim())); }
+    catch (err) { e = err; if (!/LLM (404|429|5\d\d)/.test(err.message)) break; }
+  }
+  {
     res.status(502).json({ error: 'model unavailable', reason: String(e.message).slice(0, 40) }); // e.g. "LLM 404", never the key
   }
 }
