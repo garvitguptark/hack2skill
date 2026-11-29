@@ -24,6 +24,6 @@ export default async function handler(req, res) {
   try {
     res.status(200).json(await geminiExtract(text, process.env.GEMINI_API_KEY, process.env.GEMINI_MODEL || 'gemini-2.5-flash'));
   } catch (e) {
-    res.status(502).json({ error: 'model unavailable' });
+    res.status(502).json({ error: 'model unavailable', reason: String(e.message).slice(0, 40) }); // e.g. "LLM 404", never the key
   }
 }
