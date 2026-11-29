@@ -2,6 +2,8 @@
 // Eligibility rules are simplified from official scheme guidelines; always verify on the official portal.
 
 export const FIELDS = {
+  state:            { type: 'choice', options: ['Madhya Pradesh', 'Uttar Pradesh', 'Bihar', 'Rajasthan', 'Maharashtra', 'Gujarat', 'Chhattisgarh', 'Delhi', 'Karnataka', 'Tamil Nadu', 'West Bengal', 'Odisha', 'Punjab', 'Haryana', 'Kerala', 'Telangana', 'Andhra Pradesh', 'Jharkhand', 'Assam', 'Uttarakhand'],
+                      q: { en: 'Which state do you live in?', hi: 'आप किस राज्य में रहते हैं?' } },
   age:              { type: 'number', q: { en: 'How old are you?', hi: 'आपकी उम्र कितनी है?' } },
   gender:           { type: 'choice', options: ['female', 'male', 'other'], q: { en: 'Are you a woman, a man, or other?', hi: 'आप महिला हैं, पुरुष हैं या अन्य?' } },
   occupation:       { type: 'choice', options: ['farmer', 'street_vendor', 'artisan', 'labourer', 'student', 'entrepreneur', 'salaried', 'homemaker', 'unemployed'],
@@ -23,7 +25,7 @@ export const DOCS = {
   aadhaar: 'Aadhaar card', bank: 'Bank passbook', photo: 'Passport-size photo', land: 'Land records (Khatauni / 7-12)',
   income: 'Income certificate', caste: 'Caste certificate', ration: 'Ration card', birth_girl: "Daughter's birth certificate",
   mcp: 'Mother & Child Protection (MCP) card', vending: 'Vending certificate / LoR from ULB', address: 'Address proof',
-  marks: 'Previous marksheet & fee receipt', skill: 'Trade / skill self-declaration', business: 'Business plan / quotation',
+  marks: 'Previous marksheet & fee receipt', samagra: 'Samagra Family ID (MP)', skill: 'Trade / skill self-declaration', business: 'Business plan / quotation',
 };
 
 // when: list of [field, op, value]; every condition must hold. value = rough annual ₹ value (for ranking).
@@ -31,6 +33,21 @@ export const SCHEMES = [
   { id: 'jandhan', name: 'PM Jan Dhan Yojana', hi: 'प्रधानमंत्री जन धन योजना', value: 2000, where: 'bank',
     benefit: 'Zero-balance bank account + RuPay card with ₹2 lakh accident cover. Unlocks every DBT scheme.',
     when: [['has_bank_account', '=', false]], docs: ['aadhaar', 'photo'], url: 'https://pmjdy.gov.in' },
+  // ---- Madhya Pradesh state schemes (Frontier 06: Indore & MP first) ----
+  { id: 'ladlibehna', name: 'Mukhyamantri Ladli Behna Yojana (MP)', hi: 'मुख्यमंत्री लाड़ली बहना योजना', value: 15000, where: 'panchayat', needsBank: true, mp: true,
+    benefit: '₹1,250+ every month into the woman\'s own bank account (married, widowed, divorced or deserted women).',
+    when: [['state', '=', 'Madhya Pradesh'], ['gender', '=', 'female'], ['age', '>=', 21], ['age', '<=', 60], ['annual_income', '<=', 250000], ['is_taxpayer', '=', false], ['land_acres', '<=', 5]],
+    docs: ['aadhaar', 'samagra', 'bank', 'photo'], url: 'https://cmladlibahna.mp.gov.in' },
+  { id: 'kisankalyan', name: 'Mukhyamantri Kisan Kalyan Yojana (MP)', hi: 'मुख्यमंत्री किसान कल्याण योजना', value: 6000, where: 'auto', needsBank: true, mp: true,
+    benefit: 'Additional ₹6,000 per year from the MP government on top of PM-KISAN, paid automatically.',
+    when: [['state', '=', 'Madhya Pradesh'], ['occupation', 'in', ['farmer']], ['land_acres', '>', 0], ['is_taxpayer', '=', false]], docs: ['aadhaar', 'land', 'bank'], url: 'https://saara.mp.gov.in' },
+  { id: 'seekhokamao', name: 'Mukhyamantri Seekho Kamao Yojana (MP)', hi: 'मुख्यमंत्री सीखो कमाओ योजना', value: 96000, where: 'online', mp: true, needsBank: true,
+    benefit: 'Paid on-the-job training with a stipend of ₹8,000–10,000 per month for one year (Class 12 / ITI pass and above).',
+    when: [['state', '=', 'Madhya Pradesh'], ['age', '>=', 18], ['age', '<=', 29], ['occupation', 'in', ['unemployed', 'student']]], docs: ['aadhaar', 'samagra', 'bank', 'marks'], url: 'https://mmsky.mp.gov.in' },
+  { id: 'sambal', name: 'Sambal 2.0 – Jan Kalyan Yojana (MP)', hi: 'संबल 2.0 – जन कल्याण योजना', value: 5000, where: 'panchayat', mp: true,
+    benefit: '₹4 lakh accidental-death and ₹2 lakh death cover, ₹16,000 maternity aid, and education support for workers\' children.',
+    when: [['state', '=', 'Madhya Pradesh'], ['occupation', 'in', ['labourer', 'street_vendor', 'artisan', 'farmer', 'homemaker']], ['is_taxpayer', '=', false], ['land_acres', '<=', 2.5]],
+    docs: ['aadhaar', 'samagra', 'bank'], url: 'https://sambal.mp.gov.in' },
   { id: 'pmkisan', name: 'PM-KISAN', hi: 'पीएम-किसान', value: 6000, where: 'csc', needsBank: true,
     benefit: '₹6,000 per year income support in three instalments.',
     when: [['occupation', 'in', ['farmer']], ['land_acres', '>', 0], ['is_taxpayer', '=', false]], docs: ['aadhaar', 'land', 'bank'], url: 'https://pmkisan.gov.in' },
@@ -86,7 +103,7 @@ export const SCHEMES = [
 ];
 
 export const WHERE = {
-  bank: 'Bank branch / Bank Mitra', csc: 'Common Service Centre (CSC)', panchayat: 'Gram Panchayat office',
+  bank: 'Bank branch / Bank Mitra', csc: 'Common Service Centre (CSC)', panchayat: 'Gram Panchayat / ward office', auto: 'Automatic (no visit)',
   ulb: 'Municipal (ULB) office', anganwadi: 'Anganwadi centre', lpg: 'LPG distributor', online: 'Online portal (scholarships.gov.in)',
 };
 
@@ -161,14 +178,15 @@ export function plan(p, eligible) {
   const jd = eligible.find(s => s.id === 'jandhan');
   if (jd) steps.push({ where: 'bank', schemes: [jd], note: 'Do this first: every other benefit is paid into this account.' });
   const byPlace = {};
-  for (const s of eligible) if (s !== jd) (byPlace[s.where] ||= []).push(s);
+  for (const s of eligible) if (s !== jd && s.where !== 'auto') (byPlace[s.where] ||= []).push(s);
   const places = Object.entries(byPlace).sort((a, b) => b[1].reduce((t, s) => t + s.value, 0) - a[1].reduce((t, s) => t + s.value, 0));
   if (jd && byPlace.bank) { steps[0].schemes.push(...byPlace.bank); delete byPlace.bank; }
   for (const [where, schemes] of places) if (byPlace[where]) steps.push({ where, schemes });
   const docs = {};
   for (const s of eligible) for (const d of s.docs) (docs[d] ||= []).push(s.name);
   const total = eligible.reduce((t, s) => t + s.value, 0);
-  return { steps, docs, total, visitsSaved: Math.max(0, eligible.length - steps.length) };
+  const auto = eligible.filter(s => s.where === 'auto');
+  return { steps, auto, docs, total, visitsSaved: Math.max(0, eligible.length - steps.length) };
 }
 
 // ---------- offline natural-language understanding (English + Hindi + Hinglish) ----------
@@ -242,6 +260,11 @@ export function understand(text) {
     p.girl_child_under10 = +(m[1] || m[2]) < 10;
   else if ((h = hit(t, /daughter|beti|बेटी/)) === false) p.girl_child_under10 = false;
   for (const s of STATES) if (t.includes(s)) { p.state = s.replace(/\b\w/g, c => c.toUpperCase()); break; }
+  const HI_STATES = { 'मध्य प्रदेश': 'Madhya Pradesh', 'मध्यप्रदेश': 'Madhya Pradesh', 'एमपी': 'Madhya Pradesh', 'उत्तर प्रदेश': 'Uttar Pradesh', 'बिहार': 'Bihar', 'राजस्थान': 'Rajasthan', 'महाराष्ट्र': 'Maharashtra', 'गुजरात': 'Gujarat', 'छत्तीसगढ़': 'Chhattisgarh' };
+  for (const [k, v] of Object.entries(HI_STATES)) if (!p.state && t.includes(k)) p.state = v;
+  // Indore & MP cities imply both the state and an urban address.
+  if ((m = t.match(/\b(indore|bhopal|jabalpur|gwalior|ujjain|dewas|sagar|ratlam|rewa|satna|mhow|pithampur)\b|इंदौर|भोपाल|जबलपुर|ग्वालियर|उज्जैन|देवास/))) { p.state ||= 'Madhya Pradesh'; if (!/village|gaon|गाँव|गांव/.test(t)) p.area ||= 'urban'; }
+  if (!p.state && /\bmp\b/.test(t)) p.state = 'Madhya Pradesh';
   return p;
 }
 

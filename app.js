@@ -23,8 +23,8 @@ const T = {
 };
 const EXAMPLES = [
   'I am Sunita, 34, a widow in a village in Madhya Pradesh. I sell vegetables on a thela and earn about 6000 a month. We cook on a chulha and live in a kutcha house. I have a daughter aged 7 and a BPL ration card.',
-  'मैं रामलाल हूँ, 52 साल का किसान, उत्तर प्रदेश के गाँव में रहता हूँ। मेरे पास 2 एकड़ ज़मीन है। कमाई 8000 महीना है।',
-  "I'm 19, an SC student in Pune city, family income 1.8 lakh a year. I don't have a bank account.",
+  'मैं रामलाल हूँ, 52 साल का किसान, मध्य प्रदेश में देवास के पास गाँव में रहता हूँ। मेरे पास 2 एकड़ ज़मीन है। कमाई 8000 महीना है।',
+  "I'm 22, finished class 12 last year and have no job. I live in Indore with my parents, family income 2 lakh a year.",
 ];
 
 let S;
@@ -126,7 +126,10 @@ function render(profile = S.profile, p) {
   }
 
   $('cards').innerHTML = eligible.length || possible.length ? '' : '<span class="empty">Schemes appear here as the agent confirms them.</span>';
-  for (const s of [...eligible, ...(S.finished ? [] : possible)]) {
+  // Before the first message every scheme is "undecided"; showing all of them is noise.
+  const shown = facts.length ? [...eligible, ...(S.finished ? [] : possible)] : [];
+  if (!shown.length) $('cards').innerHTML = '<span class="empty">Schemes appear here as the agent confirms them.</span>';
+  for (const s of shown) {
     const ok = eligible.includes(s);
     const c = document.createElement('article'); c.className = 'card' + (ok ? '' : ' maybe');
     c.innerHTML = `<span class="badge">${ok ? 'Eligible' : 'Checking'}</span><span class="t"></span><span class="hi"></span><span class="b"></span><div class="row"><span>${WHERE[s.where]}</span>${ok ? '<button>Draft</button>' : ''}</div>`;
@@ -143,6 +146,11 @@ function render(profile = S.profile, p) {
     li.firstChild.textContent = WHERE[st.where];
     li.lastChild.textContent = st.schemes.map(s => s.name).join(', ');
     if (st.note) { const n = document.createElement('span'); n.className = 'note'; n.textContent = st.note; li.append(n); }
+    steps.append(li);
+  }
+  if (S.finished && p.auto.length) {
+    const li = document.createElement('li'); li.innerHTML = '<b>No visit needed</b>: <span></span>';
+    li.lastChild.textContent = p.auto.map(s => s.name).join(', ') + ' (paid automatically once the above is approved)';
     steps.append(li);
   }
   const docs = $('docs'); docs.innerHTML = '';
@@ -179,6 +187,7 @@ function setLang(l) {
   store.set('lang', l);
   $('lang-en').setAttribute('aria-pressed', l === 'en'); $('lang-hi').setAttribute('aria-pressed', l === 'hi');
   $('input').placeholder = T[l].ph; document.documentElement.lang = l;
+  if (S && !Object.keys(S.profile).length) reset(); // re-greet in the new language if nothing was said yet
 }
 $('lang-en').onclick = () => setLang('en'); $('lang-hi').onclick = () => setLang('hi');
 const speakBtn = () => { const on = store.get('speak') === '1'; $('speak').textContent = on ? 'Voice on' : 'Voice off'; $('speak').setAttribute('aria-pressed', on); };

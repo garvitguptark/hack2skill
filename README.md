@@ -1,6 +1,6 @@
 # Saarthi: an AI agent that gets Indian families the benefits they're owed
 
-**Build2036 · Applied AI & Agentic Intelligence**
+**Build2036 · Frontier 06: The Rise of New India** (civic governance, built first for Indore & Madhya Pradesh)
 
 **Live demo:** https://garvitguptark.github.io/hack2skill/
 
@@ -9,9 +9,10 @@ Crores of eligible Indian families never claim the central welfare schemes meant
 Saarthi is an **agent**, not a form. You describe your life in one message, in English, Hindi or Hinglish, typed or spoken. Saarthi then:
 
 1. **Understands** the message into a structured profile (offline parser, or Gemini when a key is added).
+   Indore/MP cities and Hindi place names are recognised, so an MP resident is matched to state schemes too.
 2. **Infers** facts that follow from others (for example, income under ₹3 lakh means not a taxpayer).
-3. **Matches** the profile against 18 scheme rule-sets, classifying each as eligible, not eligible or undecided.
-4. **Plans its next question**: it asks only the single question that settles the most undecided rupee value. That averages under 5 follow-up questions, against 14 fields in a form.
+3. **Matches** the profile against 22 scheme rule-sets (18 central plus 4 Madhya Pradesh: Ladli Behna, CM Kisan Kalyan, Seekho Kamao, Sambal 2.0), classifying each as eligible, not eligible or undecided.
+4. **Plans its next question**: it asks only the single question that settles the most undecided rupee value. That averages about 5 follow-up questions, against 15 fields in a form.
 5. **Builds a minimum-visit action plan**: it groups schemes by office and puts the Jan Dhan bank account first, because every other payout needs it.
 6. **Deduplicates documents** across all schemes into one checklist.
 7. **Drafts the applications**: a pre-filled draft per scheme, downloadable or shareable on WhatsApp.
@@ -20,14 +21,14 @@ Every tool call shows in a live **agent trace**, so the reasoning is auditable.
 
 ## Benchmark (`node test.mjs`)
 
-There are 20 hand-written citizen personas (English, Hindi, Hinglish; farmers, vendors, artisans, students, elderly, pregnant women, urban salaried). A simulated citizen answers the agent's questions from a ground-truth profile. The agent's final decision is compared with an oracle that knows every field.
+There are 24 hand-written citizen personas (English, Hindi, Hinglish; 6 from Indore/MP; farmers, vendors, artisans, students, elderly, pregnant women, urban salaried). A simulated citizen answers the agent's questions from a ground-truth profile. The agent's final decision is compared with an oracle that knows every field.
 
 | Metric | Result |
 |---|---|
-| Fact extraction accuracy from the first message | 98.0% (99 facts) |
+| Fact extraction accuracy from the first message | 97.7% (132 facts) |
 | Eligibility precision / recall vs. full-information oracle | 100% / 100% |
-| Personas with the exact correct scheme set | 20 / 20 |
-| Avg follow-up questions | 4.85 (a full form asks 14) |
+| Personas with the exact correct scheme set | 24 / 24 |
+| Avg follow-up questions | 5.17 (a full form asks 15) |
 | Agent compute time | under 1 ms per conversation, fully on-device |
 
 These personas are a development set written alongside the rules. Field testing with real users is the next step.
