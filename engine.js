@@ -226,12 +226,12 @@ export function understand(text) {
     ['farmer', /farmer|farming|kisan|kheti|cultivat|किसान|खेती/],
     ['street_vendor', /vendor|hawker|thela|thele|rehri|rehdi|cart|sell(?:s|ing)? (?:vegetables|fruits|tea|snacks|food)|sabzi|ठेला|रेहड़ी|सब्जी बेच/],
     ['artisan', /carpenter|potter|weaver|tailor|blacksmith|goldsmith|cobbler|barber|mason|artisan|basket|sculptor|washerman|dhobi|lohar|kumhar|darzi|बढ़ई|कुम्हार|दर्जी|लोहार|कारीगर|बुनकर|नाई/],
+    ['unemployed', /unemployed|no job|jobless|looking for (?:a )?(?:job|work)|berozgar|बेरोजगार/],
     ['student', /student|studying|college|class 1[12]|school|पढ़ाई|छात्र/],
     ['labourer', /labou?rer|labour|mazdoor|majdoor|daily wage|construction|domestic worker|maid|rickshaw|मजदूर|मज़दूर|दिहाड़ी/],
     ['entrepreneur', /start(?:ing)? a business|my business|own business|shop|startup|dukaan|enterprise|व्यापार|दुकान/],
     ['salaried', /salaried|job at|office job|government job|naukri|नौकरी/],
     ['homemaker', /homemaker|housewife|grihini|गृहिणी/],
-    ['unemployed', /unemployed|no job|jobless|berozgar|बेरोजगार/],
   ];
   for (const [o, re] of occ) if (re.test(t)) { p.occupation = o; break; }
   if (/village|gaon|gaanv|rural|gram\b|गाँव|गांव|ग्रामीण/.test(t)) p.area = 'rural';

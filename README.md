@@ -25,10 +25,10 @@ There are 24 hand-written citizen personas (English, Hindi, Hinglish; 6 from Ind
 
 | Metric | Result |
 |---|---|
-| Fact extraction accuracy from the first message | 97.7% (132 facts) |
+| Fact extraction accuracy from the first message | 98.5% (132 facts) |
 | Eligibility precision / recall vs. full-information oracle | 100% / 100% |
 | Personas with the exact correct scheme set | 24 / 24 |
-| Avg follow-up questions | 5.17 (a full form asks 15) |
+| Avg follow-up questions | 5.13 (a full form asks 15) |
 | Agent compute time | under 1 ms per conversation, fully on-device |
 
 These personas are a development set written alongside the rules. Field testing with real users is the next step.
