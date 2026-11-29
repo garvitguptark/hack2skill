@@ -1,4 +1,4 @@
-import { FIELDS, DOCS, WHERE, SCHEMES, understand, understandWithLLM, answer, infer, nextQuestion, match, plan, draftApplication } from './engine.js';
+import { FIELDS, DOCS, WHERE, SCHEMES, understand, understandWithLLM, understandViaProxy, answer, infer, nextQuestion, match, plan, draftApplication } from './engine.js';
 
 const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -6,6 +6,10 @@ const store = {
   get: k => { try { return localStorage.getItem(k); } catch { return null; } },
   set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} },
 };
+// Shared Gemini proxy (api/understand.js on Vercel). Same-origin when the site itself runs on Vercel;
+// set VERCEL_URL after deploying so the GitHub Pages copy can use it too. Offline parser otherwise.
+const VERCEL_URL = '';
+const PROXY = location.hostname.endsWith('.vercel.app') ? '/api/understand' : VERCEL_URL ? VERCEL_URL + '/api/understand' : null;
 const inr = n => '₹' + Math.round(n).toLocaleString('en-IN');
 const LABEL = {
   state: 'State', age: 'Age', gender: 'Gender', occupation: 'Work', area: 'Lives in', annual_income: 'Family income', land_acres: 'Land (acres)',
@@ -67,8 +71,8 @@ async function onMessage(text) {
   let facts;
   const key = store.get('gemini');
   if (S.asking) facts = answer(S.asking, text);
-  else if (key) {
-    try { facts = await understandWithLLM(text, key); trace('llm.understand', `Gemini extracted ${Object.keys(facts).length} facts`); }
+  else if (key || PROXY) {
+    try { facts = key ? await understandWithLLM(text, key) : await understandViaProxy(text, PROXY); trace('llm.understand', `Gemini extracted ${Object.keys(facts).length} facts`); }
     catch (e) { facts = understand(text); trace('llm.fallback', `${e.message}, used the offline parser`); }
   } else facts = understand(text);
 
@@ -224,7 +228,7 @@ function setLang(l) {
 $('lang-en').onclick = () => setLang('en'); $('lang-hi').onclick = () => setLang('hi');
 const speakBtn = () => $('speak').setAttribute('aria-pressed', store.get('speak') === '1');
 $('speak').onclick = () => { store.set('speak', store.get('speak') === '1' ? '0' : '1'); speakBtn(); };
-const modelLabel = () => { $('model-label').textContent = store.get('gemini') ? 'Model: Gemini' : 'Model: offline'; };
+const modelLabel = () => { $('model-label').textContent = store.get('gemini') ? 'Model: Gemini (your key)' : PROXY ? 'Model: Gemini' : 'Model: offline'; };
 $('settings-btn').onclick = () => { $('key').value = store.get('gemini') || ''; $('settings').showModal(); };
 $('settings').onclose = () => {
   const v = $('settings').returnValue;

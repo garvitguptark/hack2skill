@@ -42,6 +42,10 @@ node test.mjs                 # benchmark + self-checks
 
 No build step, no dependencies, no server. It's a static site that works on low-end phones and slow networks. Optional: click **AI: offline** and paste a Gemini API key so an LLM reads free-form messages in any Indian language. The key stays in your browser.
 
+## Shared Gemini (optional, Vercel)
+
+`api/understand.js` is a Vercel function that reads a citizen's first message with Gemini using a key kept in the `GEMINI_API_KEY` environment variable, so visitors never see it. It accepts only known profile fields, caps input at 2,000 characters and rate-limits each IP. When the site runs on Vercel the app uses it automatically; any failure falls back to the offline parser.
+
 ## Files
 
 | File | What it is |
@@ -49,6 +53,7 @@ No build step, no dependencies, no server. It's a static site that works on low-
 | `engine.js` | Agent core: scheme rules, NLU, inference, question planner, visit planner, drafts. Runs in browser and Node. |
 | `app.js` | Chat UI, agent trace, voice in (Web Speech API), voice out, drafts. |
 | `index.html` | Layout and styles. |
+| `api/understand.js` | Vercel function: Gemini with a server-side key. |
 | `test.mjs` | Benchmark and regression checks. |
 | `Saarthi_Build2036.pdf` | Submission deck. |
 

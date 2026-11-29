@@ -288,8 +288,9 @@ export function answer(field, text) {
   return out;
 }
 
-// Optional LLM understanding via Gemini (structured output). Falls back to offline parser on any error.
-export async function understandWithLLM(text, apiKey, model = 'gemini-2.5-flash') {
+// Optional LLM understanding via Gemini (structured output). Used directly with a personal key,
+// or server-side by api/understand.js so visitors never see the key. Callers fall back to understand() on error.
+export async function geminiExtract(text, apiKey, model = 'gemini-2.5-flash') {
   const props = {};
   for (const [k, f] of Object.entries(FIELDS))
     props[k] = f.type === 'number' ? { type: 'NUMBER' } : f.type === 'bool' ? { type: 'BOOLEAN' } : { type: 'STRING', enum: f.options };
@@ -303,8 +304,27 @@ export async function understandWithLLM(text, apiKey, model = 'gemini-2.5-flash'
   });
   if (!res.ok) throw new Error('LLM ' + res.status);
   const j = await res.json();
-  const llm = JSON.parse(j.candidates[0].content.parts[0].text);
-  return { ...understand(text), ...llm };
+  return clean(JSON.parse(j.candidates[0].content.parts[0].text));
+}
+
+// Keeps only known fields with valid types, so nothing unexpected from the model or the network reaches the agent.
+export function clean(obj) {
+  const out = {};
+  for (const [k, f] of Object.entries(FIELDS)) {
+    const v = obj?.[k];
+    if (f.type === 'number' ? Number.isFinite(v) && v >= 0 : f.type === 'bool' ? typeof v === 'boolean' : f.options.includes(v)) out[k] = v;
+  }
+  return out;
+}
+
+export async function understandWithLLM(text, apiKey, model) {
+  return { ...understand(text), ...await geminiExtract(text, apiKey, model) };
+}
+
+export async function understandViaProxy(text, url, timeoutMs = 8000) {
+  const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }), signal: AbortSignal.timeout(timeoutMs) });
+  if (!res.ok) throw new Error('proxy ' + res.status);
+  return { ...understand(text), ...clean(await res.json()) };
 }
 
 export function draftApplication(p, s) {
