@@ -22,7 +22,7 @@ export default async function handler(req, res) {
   const text = typeof req.body?.text === 'string' ? req.body.text.slice(0, 2000) : '';
   if (!text.trim()) return res.status(400).json({ error: 'text required' });
   try {
-    res.status(200).json(await geminiExtract(text, process.env.GEMINI_API_KEY, process.env.GEMINI_MODEL || 'gemini-2.5-flash'));
+    res.status(200).json(await geminiExtract(text, process.env.GEMINI_API_KEY, process.env.GEMINI_MODEL || 'gemini-flash-latest'));
   } catch (e) {
     res.status(502).json({ error: 'model unavailable', reason: String(e.message).slice(0, 40) }); // e.g. "LLM 404", never the key
   }

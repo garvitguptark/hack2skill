@@ -290,7 +290,7 @@ export function answer(field, text) {
 
 // Optional LLM understanding via Gemini (structured output). Used directly with a personal key,
 // or server-side by api/understand.js so visitors never see the key. Callers fall back to understand() on error.
-export async function geminiExtract(text, apiKey, model = 'gemini-2.5-flash') {
+export async function geminiExtract(text, apiKey, model = 'gemini-flash-latest') {
   const props = {};
   for (const [k, f] of Object.entries(FIELDS))
     props[k] = f.type === 'number' ? { type: 'NUMBER' } : f.type === 'bool' ? { type: 'BOOLEAN' } : { type: 'STRING', enum: f.options };
