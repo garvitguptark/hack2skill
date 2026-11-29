@@ -34,7 +34,7 @@ const EXAMPLES = [
 let S;
 const lang = () => store.get('lang') || 'en';
 function reset() {
-  S = { profile: {}, inferred: {}, skipped: new Set(), asking: null, asked: 0, finished: false, total: 0 };
+  S = { profile: {}, inferred: {}, skipped: new Set(), asking: null, asked: 0, finished: false };
   $('log').innerHTML = ''; $('trace').innerHTML = ''; $('status').textContent = '';
   bot(T[lang()].hello);
   $('examples').hidden = false;
@@ -108,24 +108,26 @@ async function think(t0) {
   bot(eligible.length ? T[lang()].done(eligible.length, inr(p.total), p.steps.length) : T[lang()].none);
 }
 
-function tween(node, to) {
-  const from = S.total, t0 = performance.now();
-  S.total = to;
-  const step = now => {
-    const k = Math.min(1, (now - t0) / 400), e = 1 - (1 - k) ** 3;
-    node.textContent = inr(from + (to - from) * e);
-    if (k < 1) requestAnimationFrame(step);
-  };
-  requestAnimationFrame(step);
+// NumberFlow rolls the digits of the summary figures. It loads lazily from the CDN,
+// so offline (or if the CDN fails) the figures fall back to plain text.
+const numberFlow = import('https://cdn.jsdelivr.net/npm/number-flow@0.6.2/+esm').then(() => {
+  for (const id of ['s-total', 's-count', 's-visits']) $(id).locales = 'en-IN';
+  $('s-total').format = { style: 'currency', currency: 'INR', maximumFractionDigits: 0 };
+  return true;
+}).catch(() => false);
+async function setNum(id, value) {
+  const node = $(id);
+  if (await numberFlow && typeof node.update === 'function') node.update(value);
+  else node.textContent = id === 's-total' ? inr(value) : value;
 }
 
 function render(profile = S.profile, p) {
   const { eligible, possible } = match(profile);
   p ||= plan(profile, eligible);
   const started = Object.keys(S.profile).length > 0;
-  tween($('s-total'), p.total);
-  $('s-count').textContent = eligible.length;
-  $('s-visits').textContent = eligible.length ? p.steps.length : 0;
+  setNum('s-total', p.total);
+  setNum('s-count', eligible.length);
+  setNum('s-visits', eligible.length ? p.steps.length : 0);
 
   // Profile
   const facts = Object.entries(profile).filter(([k]) => LABEL[k]);
